@@ -32,7 +32,9 @@ motif_colors = {
 df = pd.read_excel('epf_epfl_motifs_v2.xlsx')
 motif_cols = [col for col in df.columns if 'Start' in col]
 
-# Binary matrix
+# -----------------------
+# CREATE BINARY MATRIX
+# -----------------------
 cluster_data = []
 for _, row in df.iterrows():
     motif_vector = []
@@ -51,11 +53,11 @@ linkage_matrix = linkage(cluster_data.astype(float),
                          metric='jaccard',
                          optimal_ordering=True)
 
-# Add small offset to all distances (FIX for zero-length branches)
+# Add small offset to avoid zero-length branches
 linkage_matrix[:, 2] += 0.05
 
 # -----------------------
-# FIGURE
+# FIGURE SETUP
 # -----------------------
 fig = plt.figure(figsize=(20, 14))
 gs = fig.add_gridspec(1, 3, width_ratios=[0.2, 0.08, 1], wspace=0.01)
@@ -65,10 +67,10 @@ ax_labels = fig.add_subplot(gs[1])
 ax_main = fig.add_subplot(gs[2])
 
 # -----------------------
-# DENDROGRAM WITH CLUSTERS
+# DENDROGRAM (WITH COLORS)
 # -----------------------
 max_d = np.max(linkage_matrix[:, 2])
-color_threshold = max_d * 0.5  # adjust for number of clusters
+color_threshold = max_d * 0.5
 
 dendro = dendrogram(
     linkage_matrix,
@@ -93,12 +95,12 @@ sorted_names = sorted_df['Protein ID'].values
 y_positions = np.arange(len(sorted_df)) * 10 + 5
 
 # -----------------------
-# ADD TERMINAL BRANCHES (KEY FIX)
+# ADD TERMINAL BRANCHES
 # -----------------------
-leaf_x = x_max * 0.02  # small offset from axis
-
+leaf_x = x_max * 0.02
 for y in y_positions:
-    ax_dendro.plot([0, leaf_x], [y, y], color='black', linewidth=1.2)
+    ax_dendro.plot([0, leaf_x], [y, y],
+                   color='black', linewidth=1.2, zorder=2)
 
 # -----------------------
 # LABEL PANEL
@@ -116,16 +118,21 @@ for y_pos, protein_name in zip(y_positions, sorted_names):
                    'k-', linewidth=0.3, alpha=0.3)
 
 # -----------------------
-# MAIN PANEL
+# MAIN PANEL (FIXED LAYERING)
 # -----------------------
 motif_height = 4
 
 for y_idx, y_pos in enumerate(y_positions):
     row = sorted_df.iloc[y_idx]
 
-    ax_main.plot([0, 100], [y_pos, y_pos],
-                 'k-', linewidth=1, alpha=0.5)
+    # Draw baseline BEHIND everything
+    ax_main.plot([0, 80], [y_pos, y_pos],
+                 color='black',
+                 linewidth=1,
+                 alpha=0.4,
+                 zorder=0)
 
+    # Draw motifs ON TOP
     for motif_col in motif_cols:
         motif_name = motif_col.replace(' Start', '')
         start_col = motif_col
@@ -148,16 +155,20 @@ for y_idx, y_pos in enumerate(y_positions):
                     boxstyle="round,pad=0.01",
                     facecolor=color,
                     edgecolor='black',
-                    linewidth=0.7
+                    linewidth=0.7,
+                    zorder=2
                 )
                 ax_main.add_patch(rect)
 
+                # Text on TOP
                 if width > 3:
                     motif_num = motif_name.replace('Motif ', '')
                     ax_main.text((start + end) / 2, y_pos,
                                  motif_num,
                                  ha='center', va='center',
-                                 fontsize=6, fontweight='bold')
+                                 fontsize=6,
+                                 fontweight='bold',
+                                 zorder=3)
 
             except:
                 continue
@@ -165,7 +176,7 @@ for y_idx, y_pos in enumerate(y_positions):
 # -----------------------
 # FORMATTING
 # -----------------------
-ax_main.set_xlim(0, 100)
+ax_main.set_xlim(0, 80)
 ax_main.set_ylim(ax_dendro.get_ylim())
 ax_labels.set_ylim(ax_dendro.get_ylim())
 
@@ -174,7 +185,7 @@ ax_main.set_title('EPF/EPFL Protein Family: Conserved Motif Architecture',
                   fontsize=13, fontweight='bold')
 
 ax_main.set_yticks([])
-ax_main.set_xticks(np.arange(0, 101, 20))
+ax_main.set_xticks(np.arange(0, 81, 20))
 
 ax_dendro.set_xlabel('Distance', fontsize=10, fontweight='bold')
 ax_dendro.set_title('Hierarchical\nClustering', fontsize=10, fontweight='bold')
